@@ -1,7 +1,3 @@
-# Getting Started
-
--------------------
-
 This page describes the basics of the Homing Pigeon framework and should allows you to build your first generative model.
 
 ## Environment
