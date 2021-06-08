@@ -115,7 +115,7 @@ for (int i = 0; i < 20; ++i) { // Action perception cycle
     for (int j = 0; j < 100; ++j) { // Planning
         VarNode *n = algoTree->nodeSelection(fg);
         algoTree->expansion(n, A, B);
-        AlgoVMP::inference(algoTree->lastExpansionNodes());
+        AlgoVMP::inference(algoTree->lastExpandedNodes());
         algoTree->evaluation();
         algoTree->propagation(n, fg->treeRoot());
     }
