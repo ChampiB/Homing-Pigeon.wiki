@@ -80,7 +80,7 @@ The format of evidences files is explained [here](https://github.com/ChampiB/Hom
 
 ```
 # Uninformative prior over states
-Tensor D_tilde = MatrixXd::Constant(env->states(),  1, 1.0 / env->states());
+Tensor D_tilde = Ops::uniform({env->states()});
 
 # Informative prior over observations
 Tensor E_tilde = softmax(env->observations() - API::range(0, env->observations()), 0);
