@@ -20,7 +20,7 @@ In Homing Pigeon, model creation is a two steps process:
 - create the model's parameters;
 - create the various factors.
 
-Since the project uses the [libtorch](https://pytorch.org/cppdocs/) (i.e., the c++ API of pytorch), the parameters must be stored in a torch::Tensor (i.e. PyTorch's tensor type). The API provides a function that create a tensor respresenting a uniform distribution:
+Since the project uses [libtorch](https://pytorch.org/cppdocs/) (i.e., the c++ API of pytorch), the parameters must be stored in a torch::Tensor (i.e. PyTorch's tensor type). The API provides a function that create a tensor respresenting a uniform distribution:
 
 ```
 Tensor U0 = API::uniform({env->actions()});
