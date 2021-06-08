@@ -7,7 +7,7 @@ This page describes the basics of the Homing Pigeon framework and should allows 
 Homing Pigeon provides built-in environments for agents to play in. The one used in this get started emulates a rat in a maze, the rat's goal being to find the maze exit. This environment can be created as follows:
 
 ```
-    auto env = MazeEnv::create("../examples/mazes/1.maze");
+auto env = MazeEnv::create("../examples/mazes/1.maze");
 ```
 
 The maze file describes the maze's contingencies as well as the agent initial position and the postion of the exit. More details about the maze file format is available [here](https://github.com/ChampiB/Homing-Pigeon/blob/main/examples/mazes/maze_format.md).
