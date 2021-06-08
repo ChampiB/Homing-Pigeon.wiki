@@ -7,7 +7,7 @@ This page describes the basics of the Homing Pigeon framework and should allows 
 Homing Pigeon provides built-in environments for agents to play in. The one used in this get started emulates a rat in a maze, the rat's goal being to find the maze exit. This environment can be created as follows:
 
 ```
-auto env = std::make_unique<MazeEnv>("../examples/mazes/1.maze");
+    auto env = MazeEnv::create("../examples/mazes/1.maze");
 ```
 
 The maze file describes the maze's contingencies as well as the agent initial position and the postion of the exit. More details about the maze file format is available [here](https://github.com/ChampiB/Homing-Pigeon/blob/main/examples/mazes/maze_format.md).
@@ -20,18 +20,18 @@ In Homing Pigeon, model creation is a two steps process:
 - create the model's parameters;
 - create the various factors.
 
-Since the project uses the [Eigen library](https://eigen.tuxfamily.org/), the parameters must be stored in a MatrixXd (i.e. Eigen's matrix type). Such matrix can be created as follows:
+Since the project uses the [libtorch](https://pytorch.org/cppdocs/) (i.e., the c++ API of pytorch), the parameters must be stored in a torch::Tensor (i.e. PyTorch's tensor type). The API provides a function that create a tensor respresenting a uniform distribution:
 
 ```
-MatrixXd U0 = MatrixXd::Constant(env->actions(), 1, 1.0 / env->actions());
+Tensor U0 = API::uniform({env->actions()});
 ```
 
 Also, if you are using one of the environment provided by the framework, it might provides useful matrices describing the generation of the data, e.g. likelook matrix (A) and transitions matrices (B):
 
 ```
-MatrixXd A  = env->A();
-std::vector<MatrixXd> B = env->B();
-MatrixXd D0 = env->D();
+Tensor A  = env->A();
+Tensor B  = env->B();
+Tensor D0 = env->D();
 ```
 
 Once the parameters are created, you need to create the various factors of the model. For example:
@@ -61,7 +61,7 @@ o1->setType(VarNodeType::OBSERVED);
 where we also create a new observed random variable called "o1". Once the generative model has been fully defined, you can access the Forney factor graph using the following function:
 
 ```
-std::shared_ptr<FactorGraph> fg = FactorGraph::current();
+auto fg = FactorGraph::current();
 ```
 
 To enable planning using tree search, you must then specify the tree's root, i.e. the node from which the tree will be created:
@@ -80,14 +80,10 @@ The format of evidences files is explained [here](https://github.com/ChampiB/Hom
 
 ```
 # Uninformative prior over states
-MatrixXd D_tilde = MatrixXd::Constant(env->states(),  1, 1.0 / env->states());
+Tensor D_tilde = MatrixXd::Constant(env->states(),  1, 1.0 / env->states());
 
 # Informative prior over observations
-MatrixXd E_tilde(env->observations(),  1);
-for (int i = 0; i < env->observations(); ++i) {
-    E_tilde(i, 0) = (env->observations() - i);
-}
-E_tilde = AlgoVMP::softmax(E_tilde);
+Tensor E_tilde = softmax(env->observations() - API::range(0, env->observations()), 0);
 ```
 
 Those prior preferences define which states and observations are pleasant or unpleasant for the agent, i.e. states and observation with high probability are pleasant (and low probability are unpleasant).
@@ -102,12 +98,12 @@ Active inference agents are generally emulated as an infinite loop called the ac
 - select the next action to perform;
 - execute the action to get the next observation (and start again).
 
-Since planning in Homing Pigeon is tree search based, the action selection process is a 5 steps process:
+Additionally, in Homing Pigeon planning is based on a tree search algorithm composed of 5 steps:
 - select the next node to be expanded;
 - perform the expansion of the selected node;
 - perform inference of the newly expanded nodes;
 - evaluate the quality of the newly expanded hidden state (using prior preferences);
-- backpropagate the information upward in the tree.
+- propagate the information in the tree.
 
 Thus, the classical way to emulate an active inference agent in Homing Pigeon is the following:
 
@@ -115,17 +111,17 @@ Thus, the classical way to emulate an active inference agent in Homing Pigeon is
 env->print();
 for (int i = 0; i < 20; ++i) { // Action perception cycle
     AlgoVMP::inference(fg->getNodes());
-    auto algoTree = std::make_unique<AlgoTree>(env->actions(), D_tilde, E_tilde);
+    auto algoTree = AlgoTree::create(env->actions(), D_tilde, E_tilde);
     for (int j = 0; j < 100; ++j) { // Planning
         VarNode *n = algoTree->nodeSelection(fg);
         algoTree->expansion(n, A, B);
         AlgoVMP::inference(algoTree->lastExpansionNodes());
         algoTree->evaluation();
-        algoTree->backpropagation(n, fg->treeRoot());
+        algoTree->propagation(n, fg->treeRoot());
     }
     int a = algoTree->actionSelection(fg->treeRoot());
     int o = env->execute(a);
-    fg->integrate(a, fg->oneHot(env->observations(), o), A, B);
+    fg->integrate(a, Ops::oneHot(env->observations(), o), A, B);
     env->print();
 }
 ```
